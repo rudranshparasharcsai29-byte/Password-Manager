@@ -1,0 +1,177 @@
+=====================================================
+PRD - Password Manager (College Minor Project)
+=====================================================
+
+1. OVERVIEW
+-----------------------------------------------------
+A secure, web-based password manager built in Python. Users store
+website credentials in an encrypted vault protected by one master
+password. All data is encrypted before it is written to the database.
+
+2. PROBLEM STATEMENT
+-----------------------------------------------------
+People reuse weak passwords across sites because remembering many
+strong passwords is hard. Browsers and notes apps store them
+insecurely. A password manager solves this by keeping every
+credential encrypted behind a single master password.
+
+3. GOALS
+-----------------------------------------------------
+  - Store and retrieve credentials securely.
+  - Encrypt everything at rest; database never holds plaintext.
+  - Help users improve password quality (strength, reuse, breach check).
+  - Show a database engine designed with real-DB features.
+  - Keep the system simple enough to build and demo in a few weeks.
+
+4. NON-GOALS (out of scope)
+-----------------------------------------------------
+  - Browser extension / autofill
+  - Mobile app
+  - Multi-user sharing of vaults
+  - Cloud sync
+  - Master password recovery
+  - Production-scale performance
+
+5. TARGET USERS
+-----------------------------------------------------
+  - Individual users managing personal logins.
+  - Evaluators / viva examiners reviewing the security design.
+
+6. USER STORIES
+-----------------------------------------------------
+  - As a user, I can create an account with a master password.
+  - As a user, I can log in and unlock my vault.
+  - As a user, I can add, view, edit and delete credentials.
+  - As a user, I can search and filter my credentials by tag.
+  - As a user, I can generate a strong random password.
+  - As a user, I can see how strong each password is.
+  - As a user, I can find out which passwords are weak, reused or breached.
+  - As a user, I can store TOTP secrets and see live 2FA codes.
+  - As a user, I am automatically locked out after inactivity.
+  - As a user, I can export and import an encrypted backup.
+  - As an admin/evaluator, I can verify the activity log was not tampered with.
+
+7. FEATURES AND PRIORITY
+-----------------------------------------------------
+PHASE 1 - MUST HAVE (core MVP)
+  F1  Register / Login with master password
+  F2  Vault CRUD (add, view, edit, delete entries)
+  F3  AES-256-GCM encryption of every entry
+  F4  Password generator (length, symbols, numbers, passphrase mode)
+  F5  Search and tag filter
+  F6  Show/hide password, copy to clipboard
+  F7  Auto-lock after inactivity
+
+PHASE 2 - SHOULD HAVE
+  F8   Password strength meter (zxcvbn)
+  F9   Breach check via HaveIBeenPwned k-anonymity API
+  F10  Security audit report (weak / reused / old passwords)
+  F11  Failed-login lockout and rate limiting
+  F12  Activity log with hash-chain integrity check
+
+PHASE 3 - NICE TO HAVE
+  F13  TOTP code generator
+  F14  Encrypted export / import
+  F15  Password history (previous versions)
+  F16  Demo data seeder
+
+8. FUNCTIONAL REQUIREMENTS
+-----------------------------------------------------
+FR1  Master password is never stored, only a salted verifier.
+FR2  Encryption key is derived with Argon2id and kept only in memory.
+FR3  Each entry is encrypted with a unique random nonce.
+FR4  Tampered data must fail to decrypt and show an error.
+FR5  After 5 failed logins the account locks for a cool-down period.
+FR6  Vault auto-locks after a configurable idle time (default 5 min).
+FR7  Clipboard is cleared 30 seconds after copying a password.
+FR8  Every login, failure, add, edit and delete is written to the audit log.
+FR9  Breach check sends only the first 5 characters of the SHA-1 hash.
+FR10 Database writes are atomic; a crash must not corrupt data.
+
+9. NON-FUNCTIONAL REQUIREMENTS
+-----------------------------------------------------
+Security     : AES-256-GCM, Argon2id, no plaintext on disk, no secrets in logs.
+Reliability  : atomic writes, file locking, schema validation.
+Usability    : simple clean UI, every action within 2-3 clicks.
+Performance  : unlock under 2 seconds; list/search under 1 second for 1000 entries.
+Portability  : runs locally on Windows/Linux/Mac with one command.
+Maintainability : layered code (UI / services / core / db), covered by tests.
+
+10. DATA MODEL
+-----------------------------------------------------
+users
+  id, username (unique), salt, argon2_params, verifier,
+  failed_attempts, locked_until, created_at
+
+entries
+  id, user_id (foreign key), blob (encrypted), version,
+  deleted (soft delete), created_at, updated_at
+
+  blob contents (encrypted): site, username, password, notes, tags,
+  totp_secret
+
+audit_log
+  id, user_id, event, timestamp, prev_hash, hash
+
+Note: site names and usernames live inside the encrypted blob, so the
+database file reveals nothing readable.
+
+11. SYSTEM ARCHITECTURE
+-----------------------------------------------------
+  Streamlit UI  ->  Services  ->  Mock DB (Repository interface)
+                        |
+                   Crypto module
+
+Mock DB features: schema validation, unique/foreign-key constraints,
+in-memory indexes, atomic writes, file locks, hash-chained audit log.
+
+12. SCREENS
+-----------------------------------------------------
+  1. Login / Register
+  2. Vault (list, search, filter, add/edit/delete)
+  3. Password Generator
+  4. Security Audit
+  5. TOTP Codes
+  6. Activity Log + Verify Integrity
+  7. Settings (auto-lock time, export/import)
+
+13. SECURITY THREAT NOTES
+-----------------------------------------------------
+Threat                      | Mitigation
+----------------------------|---------------------------------------------
+Database file stolen        | All entries AES-256-GCM encrypted
+Brute-force master password | Argon2id (slow, memory-hard), lockout
+Data tampering              | GCM auth tag, AAD binding, audit hash chain
+Nonce reuse                 | Fresh random nonce every encryption
+Shoulder surfing            | Passwords hidden by default, auto-lock
+Clipboard sniffing          | Clipboard cleared after 30 seconds
+Weak user passwords         | Strength meter, audit report, breach check
+
+14. LIMITATIONS
+-----------------------------------------------------
+  - Encryption runs on the Streamlit server process, not in the browser.
+    Intended for local deployment.
+  - No master password recovery by design.
+  - Mock database is educational and not meant for high concurrency.
+
+15. SUCCESS CRITERIA
+-----------------------------------------------------
+  - All Phase 1 and Phase 2 features working end to end.
+  - Database file contains no readable credentials.
+  - Tampering with the DB or audit log is detected.
+  - Crypto and database modules covered by passing pytest tests.
+  - Live demo with seeded data completes without errors.
+
+16. MILESTONES
+-----------------------------------------------------
+  Week 1 : crypto module + mock DB + tests
+  Week 2 : auth, vault CRUD, session handling, UI skeleton
+  Week 3 : generator, strength, breach check, audit report, lockout
+  Week 4 : audit log, TOTP, export/import, seeder, report, demo prep
+
+17. FUTURE SCOPE
+-----------------------------------------------------
+  - Browser-side zero-knowledge encryption (Web Crypto API)
+  - PostgreSQL via the Repository interface
+  - Browser extension, passkeys / WebAuthn
+  - Secure time-limited sharing

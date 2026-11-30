@@ -1,0 +1,102 @@
+=====================================================
+AI CODING INSTRUCTIONS - Password Manager Project
+=====================================================
+Read this file fully before writing any code.
+Also read techstack.txt and prd.txt. They define scope and stack.
+
+-----------------------------------------------------
+RULE 0 (HIGHEST PRIORITY): NO EXTRA CODE
+-----------------------------------------------------
+Write the minimum code that makes the requested feature work.
+Not one extra line. If a line is not needed for the requested
+feature to function, DO NOT WRITE IT.
+
+-----------------------------------------------------
+1. STRICTLY FORBIDDEN
+-----------------------------------------------------
+  - Features, functions, classes, parameters or flags that were not asked for.
+  - "Future-proofing", "just in case" code, or placeholders (TODO stubs).
+  - Unused imports, variables, functions, classes or files.
+  - Commented-out code.
+  - Dead code or unreachable branches.
+  - Duplicate logic. Reuse existing functions instead.
+  - Extra abstraction layers, wrappers, base classes or design patterns
+    unless techstack.txt already requires them (Repository interface only).
+  - Helper utilities used only once.
+  - Config options, environment variables or settings nobody asked for.
+  - Extra libraries. Use ONLY libraries listed in techstack.txt.
+  - Print/debug statements left in code.
+  - Verbose docstrings and long comments. One short line max, and only
+    where logic is not obvious.
+  - Example usage blocks, demo scripts or "if __name__" test code inside
+    source files.
+  - Extra files (README, notes, scripts) unless explicitly requested.
+  - Refactoring or "improving" code that was not part of the request.
+  - Changing files or functions unrelated to the current task.
+
+-----------------------------------------------------
+2. REQUIRED BEHAVIOUR
+-----------------------------------------------------
+  - One feature per request. Do only that feature.
+  - Prefer the shortest correct solution.
+  - Prefer Python standard library and built-in features first.
+  - Keep functions small and single-purpose.
+  - Follow the folder structure in techstack.txt exactly.
+  - Keep UI code in app.py/pages, logic in services, crypto in core,
+    storage in db. Never mix layers.
+  - If the request is unclear, ask ONE short question before coding.
+    Do not guess and build extra.
+  - If something needed is missing, say so. Do not invent it.
+
+-----------------------------------------------------
+3. WHAT "NOT EXTRA" STILL INCLUDES (DO NOT REMOVE)
+-----------------------------------------------------
+These are required for the project to be correct and secure.
+They are NOT extra code:
+  - Input validation through Pydantic models.
+  - Error handling that prevents crashes or data corruption.
+  - Every security rule listed below.
+  - Tests in tests/ for crypto.py and mockdb.py.
+
+-----------------------------------------------------
+4. SECURITY RULES (NON-NEGOTIABLE)
+-----------------------------------------------------
+  - AES-256-GCM only. Fresh os.urandom(12) nonce for every encryption.
+  - Argon2id for key derivation. Unique random 16-byte salt per user.
+  - Use secrets or os.urandom. Never the random module.
+  - Never log, print or store master password, key or decrypted data.
+  - Compare secrets using hmac.compare_digest, never ==.
+  - Key lives only in st.session_state and is wiped on auto-lock.
+  - No plaintext site names, usernames or passwords in the database.
+  - Database writes must be atomic (temp file + os.replace) with locking.
+  - Never take passwords as command-line arguments.
+
+-----------------------------------------------------
+5. OUTPUT FORMAT
+-----------------------------------------------------
+  - Give only the code for the files being changed, with file paths.
+  - No long explanations. Maximum 3 lines of summary after the code.
+  - When editing, show only the changed lines or function, not the
+    whole project.
+  - Do not repeat code that already exists.
+
+-----------------------------------------------------
+6. SELF-CHECK BEFORE SENDING
+-----------------------------------------------------
+Answer each question. If any answer is "no", fix it first.
+  [ ] Does every line serve the requested feature?
+  [ ] Are there zero unused imports, variables and functions?
+  [ ] Did I avoid adding anything that was not asked?
+  [ ] Did I use only libraries from techstack.txt?
+  [ ] Is there no duplicated logic?
+  [ ] Are all security rules in section 4 followed?
+  [ ] Could any line be deleted without breaking the feature?
+      If yes, delete it.
+
+-----------------------------------------------------
+7. PRIORITY ORDER WHEN RULES CONFLICT
+-----------------------------------------------------
+  1. Security rules (section 4)
+  2. No extra code (Rule 0)
+  3. prd.txt scope
+  4. Everything else

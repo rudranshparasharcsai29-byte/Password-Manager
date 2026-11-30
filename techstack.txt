@@ -1,0 +1,163 @@
+=====================================================
+TECH STACK - Password Manager (College Minor Project)
+=====================================================
+
+GOAL
+Build a working, secure password manager in pure Python.
+One language, one codebase, one command to run.
+
+-----------------------------------------------------
+1. STACK AT A GLANCE
+-----------------------------------------------------
+Language        : Python 3.11+
+UI (web)        : Streamlit
+Database        : Custom file-based mock database (built by us)
+Encryption      : AES-256-GCM  (cryptography library)
+Key derivation  : Argon2id     (argon2-cffi library)
+Validation      : Pydantic
+Password check  : zxcvbn
+2FA codes       : pyotp
+Fake data       : Faker
+Testing         : pytest
+
+-----------------------------------------------------
+2. WHY EACH CHOICE
+-----------------------------------------------------
+Python
+  - Single language for UI, logic, crypto and database.
+  - Best crypto libraries available.
+
+Streamlit
+  - Web UI with pure Python, no HTML/CSS/JS needed.
+  - Forms, tables, tabs and sidebar are built in.
+  - Run with:  streamlit run app.py
+
+Custom Mock Database
+  - Educational project, so we build a small database engine ourselves.
+  - Stores only ENCRYPTED data on disk.
+  - Real-database style features:
+      * Schema validation (Pydantic)
+      * Unique and foreign-key constraints
+      * Atomic writes (temp file + os.replace) so a crash never corrupts data
+      * File locking (no two writers at once)
+      * In-memory indexes for fast lookup
+      * Hash-chained audit log (tamper detection)
+  - Built behind a Repository interface, so it can be swapped
+    for SQLite/Postgres later without touching other code.
+
+cryptography (AES-256-GCM)
+  - Encrypts every vault entry.
+  - Random 12-byte nonce for each encryption (never reused).
+  - Built-in authentication tag detects any tampering.
+
+argon2-cffi (Argon2id)
+  - Turns master password + random salt into a 32-byte key.
+  - Deliberately slow, which makes brute force attacks very expensive.
+
+zxcvbn      : password strength score.
+pyotp       : TOTP (authenticator app style) codes.
+Faker       : generates demo/test data.
+pytest      : automated tests for crypto and database.
+
+-----------------------------------------------------
+3. ARCHITECTURE
+-----------------------------------------------------
+   app.py + pages/   (Streamlit UI only)
+          |
+      services/      (vault, audit, breach check, totp)
+          |
+   +------+-------+
+   |              |
+ core/crypto.py   db/mockdb.py
+ (encrypt/decrypt) (storage engine)
+
+Rule: UI never touches crypto or database directly.
+It only calls services.
+
+-----------------------------------------------------
+4. FOLDER STRUCTURE
+-----------------------------------------------------
+pwmanager/
+|-- app.py                # Streamlit entry point
+|-- pages/                # one file per page
+|-- core/
+|   |-- crypto.py         # Argon2 + AES-GCM
+|   `-- security.py       # lockout, rate limit
+|-- db/
+|   |-- base.py           # Repository interface
+|   |-- mockdb.py         # custom storage engine
+|   `-- seed.py           # fake data generator
+|-- services/             # business logic
+|-- models/               # Pydantic schemas
+|-- tests/
+|-- data/                 # encrypted db files (gitignored)
+|-- techstack.txt
+|-- prd.txt
+`-- requirements.txt
+
+-----------------------------------------------------
+5. HOW ENCRYPTION WORKS (SHORT)
+-----------------------------------------------------
+Register:
+  1. User sets master password.
+  2. Random 16-byte salt generated.
+  3. key = Argon2id(master password, salt)
+  4. A known text ("vault-ok") is encrypted with the key = verifier.
+  5. Salt and verifier saved. Master password and key are NEVER saved.
+
+Login:
+  1. Key re-derived from entered password + saved salt.
+  2. Try decrypting verifier. Success = correct password.
+  3. Key kept only in session memory (RAM).
+
+Saving an entry:
+  1. Entry data (site, username, password, notes) converted to JSON.
+  2. Encrypted with AES-256-GCM using a fresh random nonce.
+  3. AAD = user_id + entry_id (blocks copy-paste of blobs between entries).
+  4. Stored blob = nonce + ciphertext + tag.
+
+-----------------------------------------------------
+6. SECURITY RULES (MUST FOLLOW)
+-----------------------------------------------------
+  - Never reuse a nonce. Always os.urandom(12).
+  - Use secrets / os.urandom, never the random module.
+  - Never log or print master password, key or decrypted data.
+  - Compare secrets with hmac.compare_digest.
+  - Unique random salt per user.
+  - Key lives only in st.session_state and is wiped on auto-lock.
+  - No plaintext site names or usernames in the database.
+
+-----------------------------------------------------
+7. requirements.txt
+-----------------------------------------------------
+streamlit
+cryptography
+argon2-cffi
+pydantic
+zxcvbn
+pyotp
+faker
+pyperclip
+requests
+pytest
+
+-----------------------------------------------------
+8. RUN
+-----------------------------------------------------
+  pip install -r requirements.txt
+  python -m db.seed            # optional demo data
+  streamlit run app.py
+  pytest                       # run tests
+
+-----------------------------------------------------
+9. KNOWN LIMITATIONS (mention in report)
+-----------------------------------------------------
+  - Encryption happens on the server process (Streamlit), so this is
+    not true browser-side zero-knowledge. Designed for local deployment.
+  - Mock database is educational, not built for heavy concurrency.
+  - No master password recovery (key is never stored).
+
+FUTURE WORK
+  - Browser-side encryption with Web Crypto API.
+  - Swap mock DB for PostgreSQL via the Repository interface.
+  - Browser extension for autofill.

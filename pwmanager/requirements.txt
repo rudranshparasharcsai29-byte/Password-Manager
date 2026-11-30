@@ -1,0 +1,10 @@
+streamlit
+cryptography
+argon2-cffi
+pydantic
+zxcvbn
+pyotp
+faker
+pyperclip
+requests
+pytest

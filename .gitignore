@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+pwmanager/data/
+*.bak
+.env
+.venv/
+venv/
